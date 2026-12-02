@@ -9,22 +9,34 @@ from PIL import Image, ImageOps
 
 LLAMA_SERVER = "/home/l/llama.cpp/llama-b12921/llama-server"
 MODEL_REPO = "unsloth/Qwen3.5-9B-GGUF:Q4_K_M"
-OFFLINE = False
 HOST = "127.0.0.1"
 PORT = 8089
 CONTEXT_SIZE = 8192
 LONG_EDGE = 1024
 JPEG_QUALITY = 90
-MAX_TOKENS = 400
+MAX_TOKENS = 1000
 STARTUP_TIMEOUT = 3600
 REQUEST_TIMEOUT = 1800
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-PROMPT = "Describe this image in English in detail. Cover the content conceptually, the specific arrangement, and the emotional effect. If the image contains visible text, quote it literally in its original language. Describe only what is visible and do not use lists, headings or markdown formatting."
+PROMPT = "Describe this image in English in extensive detail. Cover the conceptual content, spatial arrangement of people and objects, and overall visual impression. Prioritize postures, arrangement, proximity, and orientation over minor details like clothing colors. Be precise about seeming inaccuracies like limbs beign placed wrong in relation to another. Keep the description grounded in what is visible. If the image contains visible text, quote it literally in its original language. Do not use lists, headings or markdown formatting."
 FOLDER = Path(__file__).resolve().parent
 OUTPUT_PATH = FOLDER / "output.txt"
 LOG_PATH = FOLDER / "llama-server.log"
+SETTINGS_PATH = FOLDER / "settings.json"
 BASE_URL = f"http://{HOST}:{PORT}"
 server_process = None
+
+def save_settings():
+    SETTINGS_PATH.write_text(json.dumps({"OFFLINE": True}, indent=4) + "\n", encoding="utf-8")
+    print(f"Model is available locally, wrote {SETTINGS_PATH.name} so later runs use offline mode")
+
+def load_settings():
+    global OFFLINE
+    try:
+        OFFLINE = json.loads(SETTINGS_PATH.read_text(encoding="utf-8")).get("OFFLINE") is True
+    except (OSError, ValueError, AttributeError):
+        OFFLINE = False
+    print(f"Offline mode: {OFFLINE}")
 
 def list_images():
     return sorted(path for path in FOLDER.iterdir() if path.is_file() and path.suffix.lower() in EXTENSIONS)
@@ -118,6 +130,7 @@ def clean_text(text):
     return " ".join(text.split())
 
 def main():
+    load_settings()
     images = list_images()
     if not images:
         print("No images found")
@@ -125,6 +138,8 @@ def main():
     start_server()
     try:
         wait_for_server()
+        if not OFFLINE:
+            save_settings()
         written = 0
         with open(OUTPUT_PATH, "w", encoding="utf-8") as output:
             for index, path in enumerate(images, 1):
