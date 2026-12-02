@@ -4,6 +4,7 @@ import subprocess
 import base64
 import time
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 from PIL import Image, ImageOps
 import settings
@@ -13,25 +14,23 @@ OUTPUT_PATH = FOLDER / settings.OUTPUT_FOLDER
 LOG_PATH = FOLDER / settings.LOG_FILE
 SETTINGS_PATH = FOLDER / settings.JSON_FILE
 BASE_URL = f"http://{settings.HOST}:{settings.PORT}"
-server_process = None
 
 def save_settings():
     SETTINGS_PATH.write_text(json.dumps({"OFFLINE": True}, indent=4) + "\n", encoding="utf-8")
     print(f"The model is available locally, wrote {SETTINGS_PATH.name}.")
 
 def load_settings():
-    global OFFLINE
     try:
-        OFFLINE = json.loads(SETTINGS_PATH.read_text(encoding="utf-8")).get("OFFLINE") is True
+        return json.loads(SETTINGS_PATH.read_text(encoding="utf-8")).get("OFFLINE") is True
     except (OSError, ValueError, AttributeError):
-        OFFLINE = False
-    print(f"Offline mode: {OFFLINE}")
+        return False
+
+OFFLINE = load_settings()
 
 def list_images():
     return sorted(path for path in FOLDER.iterdir() if path.is_file() and path.suffix.lower() in settings.EXTENSIONS)
 
 def start_server():
-    global server_process
     command = [
         settings.LLAMA_SERVER,
         "-hf", settings.MODEL_REPO,
@@ -46,15 +45,15 @@ def start_server():
         command.append("--offline")
     try:
         with open(LOG_PATH, "w") as log:
-            server_process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+            return subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
     except FileNotFoundError:
         raise SystemExit(f"Could not find '{settings.LLAMA_SERVER}'. Set LLAMA_SERVER in settings.py to the full path of the binary. Download it from https://github.com/ggml-org/llama.cpp/releases")
 
-def wait_for_server():
+def wait_for_server(process):
     print(f"Waiting for llama-server, progress written to {LOG_PATH.name}")
     deadline = time.time() + settings.STARTUP_TIMEOUT
     while time.time() < deadline:
-        if server_process.poll() is not None:
+        if process.poll() is not None:
             raise SystemExit(f"llama-server exited early, see {LOG_PATH.name}")
         try:
             with urllib.request.urlopen(f"{BASE_URL}/health", timeout=5) as response:
@@ -65,14 +64,23 @@ def wait_for_server():
         time.sleep(2)
     raise SystemExit("llama-server did not become ready in time")
 
-def stop_server():
-    if server_process is None or server_process.poll() is not None:
+def stop_server(process):
+    if process.poll() is not None:
         return
-    server_process.terminate()
+    process.terminate()
     try:
-        server_process.wait(timeout=15)
+        process.wait(timeout=15)
     except subprocess.TimeoutExpired:
-        server_process.kill()
+        process.kill()
+
+@contextmanager
+def running_server():
+    process = start_server()
+    try:
+        wait_for_server(process)
+        yield
+    finally:
+        stop_server(process)
 
 def prepare_image(path):
     with Image.open(path) as source:
@@ -119,14 +127,12 @@ def clean_text(text):
     return " ".join(text.split())
 
 def main():
-    load_settings()
+    print(f"Offline mode: {OFFLINE}")
     images = list_images()
     if not images:
         print("No images found")
         return
-    start_server()
-    try:
-        wait_for_server()
+    with running_server():
         if not OFFLINE:
             save_settings()
         written = 0
@@ -143,8 +149,6 @@ def main():
                 output.write(("\n" if written else "") + f"{path.name}\n{text}\n")
                 output.flush()
                 written += 1
-    finally:
-        stop_server()
 
 if __name__ == "__main__":
     main()
