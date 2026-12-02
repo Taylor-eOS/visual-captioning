@@ -1,0 +1,16 @@
+LLAMA_SERVER = "/home/l/llama.cpp/llama-b12921/llama-server"
+MODEL_REPO = "unsloth/Qwen3.5-9B-GGUF:Q4_K_M"
+HOST = "127.0.0.1"
+PORT = 8089
+CONTEXT_SIZE = 8192
+LONG_EDGE = 1024
+JPEG_QUALITY = 90
+MAX_TOKENS = 1000
+STARTUP_TIMEOUT = 3600
+REQUEST_TIMEOUT = 1800
+OUTPUT_FOLDER = "output.txt"
+LOG_FILE = "llama-server.log"
+JSON_FILE = "settings.json"
+EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+#PROMPT = "Describe the content of this image in detail. Cover visual elements, spatial arrangement of people and objects, and the overall visual impression. Prioritize postures, arrangement, proximity between people or objects, and orientation over minor details like colors. Mention the look, facial expressions, and ethnicity of people. Make the arrangement of people or limbs in relation to another explicit in the way an image generator needs to have obvious details mentioned to render them accurately. Keep the description grounded in what is visible, not inferred. If the image contains text, quote it literally. Ignore frames. Do not mention what is not present in the image. Write without lists, headings or markdown formatting."
+PROMPT = "Describe the conceptual content of this image on a holistic level, and its emotional intention, rather than the specific details."
