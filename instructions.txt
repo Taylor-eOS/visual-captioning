@@ -1,0 +1,8 @@
+Download files from https://github.com/ggml-org/llama.cpp/releases
+Mode file into project folder.
+mkdir -p ~/llama.cpp
+tar -xzf llama-*-bin-ubuntu-x64.tar.gz -C ~/llama.cpp
+find ~/llama.cpp -name llama-server -type f
+/home/l/llama.cpp/llama-b12921/llama-server --version
+Set LLAMA_SERVER to /home/l/llama.cpp/llama-b12921/llama-server
+Wait for model to download without status notification.
