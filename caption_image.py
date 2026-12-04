@@ -142,10 +142,11 @@ def main():
                 try:
                     text = clean_text(describe_image(prepare_image(path)))
                     if not text:
-                        raise ValueError("empty response, thinking may still be active")
+                        raise ValueError("Empty response, thinking may still be active")
                 except Exception as error:
                     print(f"  skipped: {error}")
                     continue
+                print(text)
                 output.write(("\n" if written else "") + f"{path.name}\n{text}\n")
                 output.flush()
                 written += 1
