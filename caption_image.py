@@ -1,5 +1,6 @@
 import io
 import json
+import readline
 import subprocess
 import base64
 import time
@@ -9,23 +10,55 @@ from pathlib import Path
 from PIL import Image, ImageOps
 import settings
 
-FOLDER = Path(__file__).resolve().parent
+FOLDER = Path(input("Input folder (script): ").strip() or Path(__file__).resolve().parent)
 OUTPUT_PATH = FOLDER / settings.OUTPUT_FOLDER
 LOG_PATH = FOLDER / settings.LOG_FILE
 SETTINGS_PATH = FOLDER / settings.JSON_FILE
 BASE_URL = f"http://{settings.HOST}:{settings.PORT}"
 
-def save_settings():
-    SETTINGS_PATH.write_text(json.dumps({"OFFLINE": True}, indent=4) + "\n", encoding="utf-8")
-    print(f"The model is available locally, wrote {SETTINGS_PATH.name}.")
+def read_state():
+    try:
+        data = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+def write_state(**values):
+    state = read_state()
+    state.update(values)
+    SETTINGS_PATH.write_text(json.dumps(state, indent=4) + "\n", encoding="utf-8")
 
 def load_settings():
-    try:
-        return json.loads(SETTINGS_PATH.read_text(encoding="utf-8")).get("OFFLINE") is True
-    except (OSError, ValueError, AttributeError):
-        return False
+    return read_state().get("OFFLINE") is True
 
 OFFLINE = load_settings()
+
+def end_sentence(text):
+    return text if text[-1] in ".!?" else text + "."
+
+def pick_prompt():
+    last = read_state().get("PROMPT")
+    if not isinstance(last, str) or not last.strip():
+        last = end_sentence(settings.PROMPTS[0]) + settings.BASE_PROMPT
+    print(f"Enter: Last used prompt: {' '.join(last.split())[:80]}")
+    for index, prompt in enumerate(settings.PROMPTS, 1):
+        print(f"{index}: {' '.join(prompt.split())[:92]}")
+    while True:
+        choice = input(f"Pick a prompt [1-{len(settings.PROMPTS)}], type a custom one, or Enter for last: ").strip()
+        if not choice:
+            settings.PROMPT = last
+            write_state(PROMPT=last)
+            return
+        if not choice.isdigit():
+            task = choice
+            break
+        if 1 <= int(choice) <= len(settings.PROMPTS):
+            task = settings.PROMPTS[int(choice) - 1]
+            break
+        print("Invalid number.")
+    amendment = input("Add to the prompt (Enter for nothing): ").strip()
+    settings.PROMPT = end_sentence(task) + settings.BASE_PROMPT + (f" {end_sentence(amendment)}" if amendment else "")
+    write_state(PROMPT=settings.PROMPT)
 
 def list_images():
     return sorted(path for path in FOLDER.iterdir() if path.is_file() and path.suffix.lower() in settings.EXTENSIONS)
@@ -132,9 +165,10 @@ def main():
     if not images:
         print("No images found")
         return
+    pick_prompt()
     with running_server():
         if not OFFLINE:
-            save_settings()
+            write_state(OFFLINE=True)
         written = 0
         with open(OUTPUT_PATH, "w", encoding="utf-8") as output:
             for index, path in enumerate(images, 1):
