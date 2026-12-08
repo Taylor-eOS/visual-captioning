@@ -13,6 +13,7 @@ LOG_FILE = "llama-server.log"
 JSON_FILE = "settings.json"
 INPUT_PATH = "~/Desktop/b"
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+PRINT_PROMPT = False
 BASE_PROMPT = (
     "Return one continuous paragraph without lists, headings, or markdown formatting. "
     "When uncertain, use a specific broader description rather than guessing. "

@@ -63,7 +63,7 @@ def pick_amendment():
 
 def pick_prompt():
     settings.PROMPT = build_prompt(pick_task(), pick_amendment())
-    print(f"Using prompt: {settings.PROMPT}")
+    if settings.PRINT_PROMPT: print(f"Using prompt: {settings.PROMPT}")
 
 def list_images():
     return sorted(path for path in INPUT_FOLDER.iterdir() if path.is_file() and path.suffix.lower() in settings.EXTENSIONS)
