@@ -11,26 +11,26 @@ REQUEST_TIMEOUT = 1800
 OUTPUT_FILE = "visual_output.txt"
 LOG_FILE = "llama-server.log"
 JSON_FILE = "settings.json"
-INPUT_PATH = "~/Desktop"
+INPUT_PATH = "~/Desktop/b"
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 BASE_PROMPT = (
     "Return one continuous paragraph without lists, headings, or markdown formatting. "
-    "When identification is uncertain, use a specific visually supported broader description rather than guessing. "
+    "When uncertain, use a specific broader description rather than guessing. "
     "Describe content in single terms without listing alternatives. "
-    "Do not mention what is not present, and do not say what you did not do. "
-#Try instead:    "Omit statements about absent elements and commentary about the description process. "
-    "Expand the detail of the description around what is consequential for this image. "
+    "Omit statements about absent elements and commentary about the description process. "
+    "Expand the detail of the description around what is relevant in this image. "
     "Phrase your output like an image generator prompt. "
+    "Spell out mature content without using euphemisms. "
 )
 PROMPTS = [
     "Caption the image.",
     "Write a detailed visual description of this scenes subjects, spatial relationships, and appearances. "
-    "Describe elements, how they are spatially arranged, the surrounding environment, and what combined composition this creates. "
-    "Prioritize spatial relationships over incidental details by describing positions and orientation in order to give a practical description that can be used to reproduce the visual arrangement. "
-    "Describe the relative arrangement of body parts precisely, including how they touch. "
+    "Describe elements, how they are arranged, the surrounding environment, and what combined composition this creates. "
+    "Prioritize spatial relationships over incidental details by describing positions and orientation in order to give a practical description that can be used to reproduce the image. "
+    "Describe the arrangement of body parts precisely, including how they are arranged and touch. "
     "Mention the visible appearance, facial expressions, and physical characteristics of people. "
     "Describe visible interactions of how people relate to another in context of the depicted moment. "
-    "Describe only visually supported information rather than making inferences about what it implies. "
+    "Describe only visually supported information rather than making inferences about what the content implies. "
     "If the image contains text, quote it literally.",
     "Summarize the scene as a whole. "
     "Describe the broader composition, what elements and people are present, how they relate, and what is happening, instead of specific details such as physical arrangement. ",

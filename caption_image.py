@@ -45,29 +45,46 @@ def build_prompt(task, amendment=""):
         parts.append(end_sentence(amendment))
     return " ".join(parts)
 
-def pick_prompt():
-    last = read_state().get("PROMPT")
-    if not isinstance(last, str) or not last.strip():
-        last = build_prompt(settings.PROMPTS[0])
-    print(f"Enter: Last used prompt: {' '.join(last.split())[:80]}")
+def read_last_prompt_parts():
+    state = read_state()
+    task = state.get("TASK")
+    amendment = state.get("AMENDMENT")
+    if not isinstance(task, str) or not task.strip():
+        task = settings.PROMPTS[0]
+    if not isinstance(amendment, str):
+        amendment = ""
+    return task, amendment
+
+def pick_task(last_task):
+    print(f"Enter: Last task: {' '.join(last_task.split())[:80]}")
     for index, prompt in enumerate(settings.PROMPTS, 1):
         print(f"{index}: {' '.join(prompt.split())[:92]}")
     while True:
-        choice = input(f"Pick prompt [1-{len(settings.PROMPTS)}], type custom one, Enter for last: ").strip()
+        choice = input(f"Pick task [1-{len(settings.PROMPTS)}], type custom one, Enter for last: ").strip()
         if not choice:
-            settings.PROMPT = last
-            write_state(PROMPT=last)
-            return
+            return last_task
         if not choice.isdigit():
-            task = choice
-            break
+            return choice
         if 1 <= int(choice) <= len(settings.PROMPTS):
-            task = settings.PROMPTS[int(choice) - 1]
-            break
+            return settings.PROMPTS[int(choice) - 1]
         print("Invalid number.")
-    amendment = input("Add to the prompt: ").strip()
+
+def pick_amendment(last_amendment):
+    print(f"Enter: Last amendment: {last_amendment or '(none)'}")
+    choice = input("Add to the prompt, Enter for last, - for none: ").strip()
+    if not choice:
+        return last_amendment
+    if choice == "-":
+        return ""
+    return choice
+
+def pick_prompt():
+    last_task, last_amendment = read_last_prompt_parts()
+    task = pick_task(last_task)
+    amendment = pick_amendment(last_amendment)
     settings.PROMPT = build_prompt(task, amendment)
-    write_state(PROMPT=settings.PROMPT)
+    write_state(TASK=task, AMENDMENT=amendment)
+    print(f"Using prompt: {settings.PROMPT}")
 
 def list_images():
     return sorted(path for path in INPUT_FOLDER.iterdir() if path.is_file() and path.suffix.lower() in settings.EXTENSIONS)
