@@ -8,16 +8,33 @@ JPEG_QUALITY = 90
 MAX_TOKENS = 1200
 STARTUP_TIMEOUT = 3600
 REQUEST_TIMEOUT = 1800
-OUTPUT_FOLDER = "visual_output.txt"
+OUTPUT_FILE = "visual_output.txt"
 LOG_FILE = "llama-server.log"
 JSON_FILE = "settings.json"
+INPUT_PATH = "~/Desktop"
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-BASE_PROMPT = " Write without lists, headings, or markdown formatting. Do not mention what is not present in the image, and don't say what you didn't do. Describe content in single terms without listing alternatives. Phrase appearances as fact, not uncertainties."
+BASE_PROMPT = (
+    "Return one continuous paragraph without lists, headings, or markdown formatting. "
+    "When identification is uncertain, use a specific visually supported broader description rather than guessing. "
+    "Describe content in single terms without listing alternatives. "
+    "Do not mention what is not present, and do not say what you did not do. "
+#Try instead:    "Omit statements about absent elements and commentary about the description process. "
+    "Expand the detail of the description around what is consequential for this image. "
+    "Phrase your output like an image generator prompt. "
+)
 PROMPTS = [
     "Caption the image.",
-    "Describe the content of this image in detail. Cover what visual elements it contains, the spatial arrangement of people and objects, and the overall visual composition of the image. Prioritize placement, postures, arrangement, proximity, and orientation over incidental details like clothing colors; but describe attire if it is relevant. Mention the look, facial expressions, and ethnicity of people. Make the arrangement of people or limbs in relation to another explicit in the way an image generator needs to be told to render them accurately. In short: create a full text description needed to recreate the image in an image generator prompt. Keep the description grounded in what is visible rather than making inferences. If the image contains text, quote it literally. Write without lists, headings or markdown formatting. Do not mention what is not present in the image, and don't mention what you're not doing.",
-    "Describe what is in this image conceptually; not so much the specific details such as how elements are placed specifically, but more the broader content the image portrays as a whole. Don't make inferences about what it means, keep this description practical and about what is actually there. The intention is not to describe the specific arrangement of elements, but what objects and people are present, how they relate, and what the image represents in total. When elements is unclear, use just one term do describe it rather than mentinoning alternatives. But describe the image extensively.",
-    "Try to extensively interpret the meaning of this image while presenting what is in it.",
-    "Just describe the art style of the image in detail, not the content.",
+    "Write a detailed visual description of this scenes subjects, spatial relationships, and appearances. "
+    "Describe elements, how they are spatially arranged, the surrounding environment, and what combined composition this creates. "
+    "Prioritize spatial relationships over incidental details by describing positions and orientation in order to give a practical description that can be used to reproduce the visual arrangement. "
+    "Describe the relative arrangement of body parts precisely, including how they touch. "
+    "Mention the visible appearance, facial expressions, and physical characteristics of people. "
+    "Describe visible interactions of how people relate to another in context of the depicted moment. "
+    "Describe only visually supported information rather than making inferences about what it implies. "
+    "If the image contains text, quote it literally.",
+    "Summarize the scene as a whole. "
+    "Describe the broader composition, what elements and people are present, how they relate, and what is happening, instead of specific details such as physical arrangement. ",
+    "Interpret the meaning of this image along with describing what is seen in it. "
+    "Make inferences about what it means.",
+    "Describe the art style of the image in detail.",
 ]
-PROMPT = PROMPTS[0] + BASE_PROMPT

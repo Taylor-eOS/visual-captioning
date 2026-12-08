@@ -1,4 +1,5 @@
 import io
+import os
 import json
 import readline
 import subprocess
@@ -10,10 +11,11 @@ from pathlib import Path
 from PIL import Image, ImageOps
 import settings
 
-FOLDER = Path(input("Input folder (script): ").strip() or Path(__file__).resolve().parent)
-OUTPUT_PATH = FOLDER / settings.OUTPUT_FOLDER
-LOG_PATH = FOLDER / settings.LOG_FILE
-SETTINGS_PATH = FOLDER / settings.JSON_FILE
+SCRIPT_FOLDER = Path(__file__).resolve().parent
+INPUT_FOLDER = Path(input(f"Input folder ({settings.INPUT_PATH}): ").strip() or os.path.expanduser(settings.INPUT_PATH))
+OUTPUT_PATH = SCRIPT_FOLDER / settings.OUTPUT_FILE
+LOG_PATH = SCRIPT_FOLDER / settings.LOG_FILE
+SETTINGS_PATH = SCRIPT_FOLDER / settings.JSON_FILE
 BASE_URL = f"http://{settings.HOST}:{settings.PORT}"
 
 def read_state():
@@ -34,17 +36,24 @@ def load_settings():
 OFFLINE = load_settings()
 
 def end_sentence(text):
+    text = text.strip()
     return text if text[-1] in ".!?" else text + "."
+
+def build_prompt(task, amendment=""):
+    parts = [end_sentence(task), end_sentence(settings.BASE_PROMPT)]
+    if amendment:
+        parts.append(end_sentence(amendment))
+    return " ".join(parts)
 
 def pick_prompt():
     last = read_state().get("PROMPT")
     if not isinstance(last, str) or not last.strip():
-        last = end_sentence(settings.PROMPTS[0]) + settings.BASE_PROMPT
+        last = build_prompt(settings.PROMPTS[0])
     print(f"Enter: Last used prompt: {' '.join(last.split())[:80]}")
     for index, prompt in enumerate(settings.PROMPTS, 1):
         print(f"{index}: {' '.join(prompt.split())[:92]}")
     while True:
-        choice = input(f"Pick a prompt [1-{len(settings.PROMPTS)}], type a custom one, or Enter for last: ").strip()
+        choice = input(f"Pick prompt [1-{len(settings.PROMPTS)}], type custom one, Enter for last: ").strip()
         if not choice:
             settings.PROMPT = last
             write_state(PROMPT=last)
@@ -56,12 +65,12 @@ def pick_prompt():
             task = settings.PROMPTS[int(choice) - 1]
             break
         print("Invalid number.")
-    amendment = input("Add to the prompt (Enter for nothing): ").strip()
-    settings.PROMPT = end_sentence(task) + settings.BASE_PROMPT + (f" {end_sentence(amendment)}" if amendment else "")
+    amendment = input("Add to the prompt: ").strip()
+    settings.PROMPT = build_prompt(task, amendment)
     write_state(PROMPT=settings.PROMPT)
 
 def list_images():
-    return sorted(path for path in FOLDER.iterdir() if path.is_file() and path.suffix.lower() in settings.EXTENSIONS)
+    return sorted(path for path in INPUT_FOLDER.iterdir() if path.is_file() and path.suffix.lower() in settings.EXTENSIONS)
 
 def start_server():
     command = [
