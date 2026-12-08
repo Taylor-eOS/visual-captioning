@@ -45,45 +45,24 @@ def build_prompt(task, amendment=""):
         parts.append(end_sentence(amendment))
     return " ".join(parts)
 
-def read_last_prompt_parts():
-    state = read_state()
-    task = state.get("TASK")
-    amendment = state.get("AMENDMENT")
-    if not isinstance(task, str) or not task.strip():
-        task = settings.PROMPTS[0]
-    if not isinstance(amendment, str):
-        amendment = ""
-    return task, amendment
-
-def pick_task(last_task):
-    print(f"Enter: Last task: {' '.join(last_task.split())[:80]}")
+def pick_task():
     for index, prompt in enumerate(settings.PROMPTS, 1):
         print(f"{index}: {' '.join(prompt.split())[:92]}")
     while True:
-        choice = input(f"Pick task [1-{len(settings.PROMPTS)}], type custom one, Enter for last: ").strip()
+        choice = input(f"Pick task [1-{len(settings.PROMPTS)}] or type a custom one: ").strip()
         if not choice:
-            return last_task
+            continue
         if not choice.isdigit():
             return choice
         if 1 <= int(choice) <= len(settings.PROMPTS):
             return settings.PROMPTS[int(choice) - 1]
         print("Invalid number.")
 
-def pick_amendment(last_amendment):
-    print(f"Enter: Last amendment: {last_amendment or '(none)'}")
-    choice = input("Add to the prompt, Enter for last, - for none: ").strip()
-    if not choice:
-        return last_amendment
-    if choice == "-":
-        return ""
-    return choice
+def pick_amendment():
+    return input("Add to the prompt, Enter for nothing: ").strip()
 
 def pick_prompt():
-    last_task, last_amendment = read_last_prompt_parts()
-    task = pick_task(last_task)
-    amendment = pick_amendment(last_amendment)
-    settings.PROMPT = build_prompt(task, amendment)
-    write_state(TASK=task, AMENDMENT=amendment)
+    settings.PROMPT = build_prompt(pick_task(), pick_amendment())
     print(f"Using prompt: {settings.PROMPT}")
 
 def list_images():
