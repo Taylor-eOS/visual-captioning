@@ -42,14 +42,14 @@ def end_sentence(text):
 def build_prompt(task, amendment=""):
     parts = [end_sentence(task), end_sentence(settings.BASE_PROMPT)]
     if amendment:
-        parts.append(end_sentence(amendment))
+        parts.insert(1, end_sentence(amendment))
     return " ".join(parts)
 
 def pick_task():
     for index, prompt in enumerate(settings.PROMPTS, 1):
         print(f"{index}: {' '.join(prompt.split())[:92]}")
     while True:
-        choice = input(f"Pick task [1-{len(settings.PROMPTS)}] or type a custom one: ").strip()
+        choice = input(f"Pick task [1-{len(settings.PROMPTS)}] or type custom one: ").strip()
         if not choice:
             continue
         if not choice.isdigit():
@@ -59,7 +59,7 @@ def pick_task():
         print("Invalid number.")
 
 def pick_amendment():
-    return input("Add to the prompt, Enter for nothing: ").strip()
+    return input("Add to the prompt: ").strip()
 
 def pick_prompt():
     settings.PROMPT = build_prompt(pick_task(), pick_amendment())
