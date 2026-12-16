@@ -1,8 +1,18 @@
 Download files from https://github.com/ggml-org/llama.cpp/releases
-Mode file into project folder.
-mkdir -p ~/llama.cpp
-tar -xzf llama-*-bin-ubuntu-x64.tar.gz -C ~/llama.cpp
-find ~/llama.cpp -name llama-server -type f
-/home/l/llama.cpp/llama-b12921/llama-server --version
-Set LLAMA_SERVER to /home/l/llama.cpp/llama-b12921/llama-server
+Move file into project folder.
+mkdir -p ~/llama.cpp/build/bin
+tar -xzf llama-*-bin-ubuntu-x64.tar.gz -C ~/llama.cpp/build/bin --strip-components=1
+/home/l/llama.cpp/build/bin/llama-server --version
+Set LLAMA_SERVER to /home/l/llama.cpp/build/bin/llama-server
 Wait for model to download without status notification.
+
+This project will work with either installation method.
+But the Qwen4 project points to the same llama-cpp and likely needs it compiled.
+If the other project is in use, use the install instructions from the gguf-qwen4 project.
+
+Full compile instructions:
+sudo apt update
+sudo apt install build-essential cmake git libcurl4-openssl-dev
+[ -d ~/llama.cpp ] || git clone https://github.com/ggml-org/llama.cpp ~/llama.cpp
+cmake -S ~/llama.cpp -B ~/llama.cpp/build -DGGML_CUDA=OFF -DBUILD_SHARED_LIBS=OFF
+systemd-run --user --scope -p MemoryMax=12G -p MemorySwapMax=0 cmake --build ~/llama.cpp/build --config Release -j 3 --target llama-server
